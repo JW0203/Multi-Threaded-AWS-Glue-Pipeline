@@ -1,0 +1,12 @@
+# Database & SQL
+PyMySQL==1.1.2
+SQLAlchemy==2.0.44
+python-dotenv==1.2.1
+
+# Data Processing
+pandas==2.3.3
+pyarrow==21.0.0
+
+# AWS & Storage
+boto3==1.40.48
+s3fs==2025.9.0

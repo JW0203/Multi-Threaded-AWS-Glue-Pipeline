@@ -1,0 +1,45 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Infrastructure for AWS Glue Python ETL Pipeline"
+
+Parameters:
+  AppName:
+    Type: String
+    Default: "glue-threading-etl"
+  S3Bucket:
+    Type: String
+    Default: "jw-demodata"
+  GlueRoleArn:
+    Type: String
+    Default: "arn:aws:iam::841162700314:role/service-role/AWSGlueServiceRole"
+
+Resources:
+  # Crawler to build Athena metadata
+  DataCrawler:
+    Type: AWS::Glue::Crawler
+    Properties:
+      Name: !Sub "${AppName}-crawler"
+      Role: !Ref GlueRoleArn
+      DatabaseName: "thread_etl_db"
+      Targets:
+        S3Targets:
+          - Path: !Sub "s3://${S3Bucket}/test_thread/"
+      SchemaChangePolicy:
+        UpdateBehavior: UPDATE_IN_DATABASE
+        DeleteBehavior: DEPRECATE_IN_DATABASE
+      Configuration: '{"Version":1.0,"Grouping": {"TableLevelConfiguration": 2}}'
+
+  # Glue Job using the main.py script
+  ETLJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: !Sub "${AppName}-job"
+      Role: !Ref GlueRoleArn
+      Command:
+        Name: pythonshell
+        PythonVersion: "3.9"
+        ScriptLocation: !Sub "s3://${S3Bucket}/glue/script/main.py" # Corrected file name
+      DefaultArguments:
+        "--additional-python-modules": "pandas,pymysql,pyarrow,s3fs,sqlalchemy,python-dotenv"
+        "--job-bookmark-option": "job-bookmark-disable"
+      MaxCapacity: 1.0
+      Timeout: 360
